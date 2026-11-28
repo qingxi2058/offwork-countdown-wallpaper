@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="version" content="1.0.40">
+  <title>带薪摸鱼收银台</title>
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./app.js"></script>
+</head>
+<body data-theme="neon">
+  <svg class="art-library" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="ink-edge" x="-8%" y="-12%" width="116%" height="124%">
+        <feTurbulence type="fractalNoise" baseFrequency=".055 .12" numOctaves="2" seed="12" result="grain"/>
+        <feDisplacementMap in="SourceGraphic" in2="grain" scale="1.8" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <g id="fish-base" stroke="#18202A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M59 80Q39 57 16 58Q13 70 27 83Q17 94 20 109Q43 107 61 91" fill="#FFD740"/>
+        <path d="M24 69l15 11m-13 19 14-9" fill="none"/>
+        <path d="M49 86C47 68 59 50 84 44c29-7 55 6 64 26 9 25-10 47-39 49-29 3-55-9-60-33Z" fill="#FFD740"/>
+        <path d="M57 101Q82 122 112 109q28-8 35-27-1 24-22 33-36 15-68-14Z" fill="#fff" stroke="none"/>
+        <path d="M77 61q-9 17-8 42 20 17 42 13-7-18-4-32-16-6-19-26Z" fill="#1E88E5"/>
+        <path d="M82 88q8 3 17 3l-1 12q-9 1-16-4Z" fill="#fff"/>
+        <path d="M74 51q-2-20 10-28 16-11 32-6 16 4 18 23-17-1-37 11Z" fill="#E53935"/>
+        <path d="M96 46q20-14 37-11 13 2 18 10 1 7-14 6-22-3-41-5Z" fill="#E53935"/>
+        <path d="M84 36q5-6 14-7" fill="none" stroke="#fff"/>
+        <path d="M131 84q6 0 10-3" fill="none"/>
+        <path d="M116 78l-6 2m9 2-6 3" fill="none" stroke="#E53935" stroke-width="2"/>
+      </g>
+      <g id="fish-eyes" fill="#18202A">
+        <ellipse cx="119" cy="68" rx="2.6" ry="4"/>
+        <ellipse cx="135" cy="66" rx="2.5" ry="3.8"/>
+      </g>
+      <g id="fish-receipt" stroke="#18202A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M115 91l22 2-5 28-4-3-5 2-4-3-6 2Z" fill="#fff"/>
+        <path d="M120 99l11 1m-12 5 10 1" fill="none"/>
+        <path d="M103 91q4 13 16 9 3-4-8-10" fill="#FFD740"/>
+      </g>
+    </defs>
+  </svg>
+  <main class="shell">
+    <header class="storefront">
+      <h1 id="card-title" class="store-sign" tabindex="-1"><span class="sign-window"><span class="sign-lettering">带薪摸鱼收银台</span></span></h1>
+      <p id="startup-message" class="fine" role="status">正在打开收银台…</p>
+      <noscript><p>收银台需要 JavaScript。请在小红书里重新打开。</p></noscript>
+      <div id="store-controls" class="store-controls" hidden>
+        <p id="store-status" class="store-status" data-open="false" hidden><i aria-hidden="true"></i><span id="store-status-label"></span></p>
+        <button id="edit-settings" class="plain" type="button" hidden>设置</button>
+        <button id="cancel-settings" class="plain" type="button" hidden>返回收银台</button>
+      </div>
+    </header>
+
+    <section id="settings" class="settings-paper view-enter" aria-labelledby="settings-title" hidden>
+      <div class="intro">
+        <h2 id="settings-title" tabindex="-1">收银台设置</h2>
+        <p>工作日按你设的时间计时。</p>
+      </div>
+      <form id="settings-form">
+        <div class="shift-times">
+          <div>
+            <label for="on-time">上班时间</label>
+            <div class="field time-field">
+              <span id="on-time-display" aria-hidden="true">09:00</span>
+              <input id="on-time" type="time" value="09:00" required disabled>
+            </div>
+          </div>
+          <div>
+            <label for="off-time">下班时间</label>
+            <div class="field time-field">
+              <span id="off-time-display" aria-hidden="true">18:00</span>
+              <input id="off-time" type="time" value="18:00" required disabled>
+            </div>
+          </div>
+        </div>
+        <p id="form-message" class="message" role="status" hidden></p>
+        <details id="more-settings">
+          <summary><span class="settings-cue">月薪与更多设置</span></summary>
+          <div class="more-fields">
+            <label for="salary">月薪 <small>选填</small></label>
+            <div class="field">
+              <input id="salary" type="text" inputmode="decimal" maxlength="10" placeholder="输入金额" autocomplete="off" disabled>
+              <span class="unit" aria-hidden="true">元</span>
+            </div>
+            <p class="fine">月薪按当月工作日、每天 8 小时折算为每秒。只估算你实际计时的摸鱼收益。</p>
+            <div class="preferences">
+              <h3 id="ticket-style-label" class="preference-heading">票面样式</h3>
+              <div class="themes" role="group" aria-labelledby="ticket-style-label">
+                <button type="button" data-palette="neon" aria-pressed="true" disabled><span class="ticket-swatch" aria-hidden="true"></span><span>锯齿边</span></button>
+                <button type="button" data-palette="warm" aria-pressed="false" disabled><span class="ticket-swatch" aria-hidden="true"></span><span>双线边</span></button>
+                <button type="button" data-palette="mono" aria-pressed="false" disabled><span class="ticket-swatch" aria-hidden="true"></span><span>虚线边</span></button>
+              </div>
+              <label class="check"><input type="checkbox" id="motion" checked>彩纸动效</label>
+              <p id="motion-message" class="fine" role="status" hidden></p>
+              <fieldset class="sound-settings" id="sound-options" hidden>
+                <legend class="preference-heading">音效设置</legend>
+                <label class="check"><input type="checkbox" id="interaction-sound" aria-describedby="sound-hint" checked>互动音效</label>
+                <p id="sound-hint" class="fine">戳戳鱼店长、摇摇签筒，打印小票时也可以听一听。</p>
+              </fieldset>
+            </div>
+          </div>
+        </details>
+        <button class="primary wide" id="start" type="submit" disabled><span class="button-label"><strong id="start-label">保存设置</strong><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button>
+      </form>
+    </section>
+
+    <section id="card" class="view-enter" aria-labelledby="card-title" hidden>
+      <p id="shared-label" class="shared-label" hidden>别人的小票 <span>分享时的记录</span></p>
+      <article class="register" id="timer-panel">
+        <div class="register-meta">
+          <p id="work-date"></p>
+          <span id="card-status" class="status-tag"></span>
+        </div>
+        <div id="timer-box" class="register-display">
+          <div class="register-clock-label"><p id="timer-label" class="fine">距离下班还有</p></div>
+          <p id="timer" class="timer">--:--:--</p>
+          <div class="register-foot"><p id="live-earnings" class="fine" hidden>今日估算 <span class="amount-window"><strong id="live-amount" class="marker"></strong></span></p></div>
+          <div class="character mascot-spot">
+            <button id="mascot" class="fish-button" data-mood="coffee" type="button" aria-label="戳鱼店长，听它吐槽">
+              <svg class="mascot-art" viewBox="0 0 168 145" aria-hidden="true" focusable="false">
+                <ellipse class="fish-shadow" cx="92" cy="134" rx="48" ry="5" fill="#18202A" opacity=".14"/>
+                <g class="pose-prop prop-rest" stroke="#18202A" stroke-width="2.5" stroke-linejoin="round">
+                  <path d="M23 117q17-6 28 4l80-14 19 14q-52 21-111 12Z" fill="#fff"/>
+                  <path d="m42 126 11 2m54-2 13-3" fill="none" stroke="#1E88E5"/>
+                </g>
+                <g class="pose-prop prop-toilet" stroke="#18202A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M35 105V86q0-3 4-3h20v25m-17 4h85q-3 15-24 16l2 9H75l5-9q-18-2-26-12" fill="#fff"/>
+                  <path d="M47 108h82v6H47Z" fill="#1E88E5"/><path d="M41 91h7" fill="none"/>
+                </g>
+                <g class="mascot-pose">
+                  <g>
+                    <use xlink:href="#fish-base"/>
+                    <use class="fish-eyes" xlink:href="#fish-eyes"/>
+                    <path class="fish-face sleepy" d="m116 69 7-1m10-1 6-1" fill="none" stroke="#18202A" stroke-width="2.7" stroke-linecap="round"/>
+                    <path class="fish-face grin" d="M121 84q11 4 19-2-6 14-19 2Z" fill="#E53935" stroke="#18202A" stroke-width="2"/>
+                    <use class="fish-order" xlink:href="#fish-receipt"/>
+                    <g class="pose-prop prop-phone" stroke="#18202A" stroke-width="2.5" stroke-linejoin="round">
+                      <path d="m131 80 16-3 6 22-16 4Z" fill="#fff"/><path d="m135 84 10-2 3 12-10 2Z" fill="#1E88E5" stroke="none"/>
+                      <path d="M104 91q15 12 33 3 4 7-7 10-17 5-26-4" fill="#FFD740"/>
+                    </g>
+                    <path class="fish-face cheer" d="M105 94q-13-14-8-27 4-3 6 4 2 9 13 15m24 4q13-9 12-21" fill="#FFD740" stroke="#18202A" stroke-width="3" stroke-linecap="round"/>
+                  </g>
+                </g>
+                <g class="pose-prop prop-thought" stroke="#18202A" stroke-width="2.7" stroke-linecap="round">
+                  <path d="M129 23c-5-7 5-13 10-9 6-5 16 0 15 6 8 3 5 13-4 13h-18c-7-1-9-7-3-10Z" fill="#fff"/>
+                  <circle cx="125" cy="40" r="2" fill="#fff"/>
+                  <path d="M138 20q4-4 8-1 3 4-4 6v2m0 3h.1" fill="none"/>
+                </g>
+                <g class="pose-prop prop-rest" fill="none" stroke="#1E88E5" stroke-width="3" stroke-linecap="round"><path d="M134 26h10l-7 7h11m-27 5h8l-5 6h8"/></g>
+                <path class="fish-face cheer" d="m24 37 12 7m-5-19 10 13m115-2-5 8m7 1-4 4" fill="none" stroke="#E53935" stroke-width="3" stroke-linecap="round"/>
+              </svg>
+              <span class="mascot-hint" aria-hidden="true">戳</span>
+              <span class="mascot-air" aria-hidden="true"><i></i><i></i><i></i></span>
+            </button>
+          </div>
+          <p class="mascot-bubble" id="mascot-bubble" role="status" aria-atomic="true"></p>
+          <canvas id="particles" width="1" height="1" aria-hidden="true" hidden></canvas>
+        </div>
+      </article>
+
+      <div id="own-play" hidden>
+        <section id="break-panel" class="break-panel" aria-labelledby="break-title">
+          <div class="section-head"><h2 id="break-title">摸鱼计时</h2><button id="break-mute" type="button" aria-label="全店互动音效" aria-pressed="true" hidden>音效开</button></div>
+          <button id="shift-settings" class="shift-settings" type="button"></button>
+          <p id="break-hours" class="visually-hidden">周一至周五可计时。</p>
+          <div class="break-buttons">
+            <button type="button" data-break="toilet" aria-describedby="break-hours break-note"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 3h6v9H4zM4 12h16a7 7 0 0 1-7 6h-2m0 0-1 3h8l-2-4M7 6h.01"/></svg><span class="break-label">带薪如厕</span></button>
+            <button type="button" data-break="fish" aria-describedby="break-hours break-note"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12c3-5 9-6 13-2l4-3v10l-4-3c-4 4-10 3-13-2Zm5-1h.01"/></svg><span class="break-label">带薪摸鱼</span></button>
+            <button type="button" data-break="daydream" aria-describedby="break-hours break-note"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 16h10a4 4 0 0 0 .4-8 6 6 0 0 0-11.5 1A3.6 3.6 0 0 0 7 16Zm1 3-2 2m6-2-2 2"/></svg><span class="break-label">带薪发呆</span></button>
+          </div>
+          <div id="break-live" class="break-live" hidden>
+            <span>计时中 <strong id="break-timer" class="break-timer"></strong></span>
+            <strong id="break-live-amount" hidden></strong>
+          </div>
+          <p id="break-note" class="fine">再点同一项，结束并记进小票。</p>
+          <div id="break-result" class="break-result state-enter" hidden>
+            <p id="result-summary"></p>
+            <button id="undo-result" class="plain" type="button" hidden>撤销结束</button>
+          </div>
+          <p id="break-announcement" class="visually-hidden" role="status" aria-atomic="true"></p>
+        </section>
+
+        <section id="fortune" class="fortune" aria-labelledby="fortune-title" data-phase="idle">
+          <span class="paper-clip" aria-hidden="true"></span>
+          <div class="fortune-text">
+            <h2 id="fortune-title" tabindex="-1">今日签</h2>
+            <div id="fortune-result" class="fortune-result state-enter" role="status" hidden>
+              <strong id="fortune-line" class="marker"></strong>
+              <p id="fortune-copy" class="fine"></p>
+            </div>
+            <p id="fortune-hint" class="fine">每天可以抽一签。</p>
+            <button id="fortune-note" type="button" hidden>明天再来翻牌</button>
+            <button id="draw-fortune" class="primary" type="button"><span class="button-label">抽今日签 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button>
+          </div>
+          <button id="fortune-cup-button" class="fortune-art" type="button" aria-label="摇签筒，抽今日签">
+            <span class="fortune-cup" aria-hidden="true">
+              <svg class="cup-art" viewBox="0 0 88 84" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M28 44 21 16h12l6 24m12-1 7-25h12l-8 29M28 43h38l-7 33H35z" fill="var(--paper)"/><path d="M28 43h38l-7 33H35z" fill="var(--ink)"/><path d="M28 44h38m-29 9h20m-18 6h16m-14 6h12" stroke="var(--fortune)"/></svg>
+              <span class="fortune-slip"></span>
+            </span>
+            <span class="fortune-seal" id="fortune-grade" aria-hidden="true" hidden></span>
+            <span class="fortune-confetti" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          </button>
+          <div class="fortune-checkin" id="fortune-checkin" hidden>
+            <p id="checkin-progress" class="fine" role="status"></p>
+            <p id="checkin-note" class="fine"></p>
+            <button id="open-fortune-bonus" class="secondary" type="button" hidden>拆开隐藏款</button>
+            <p id="fortune-bonus" class="fine" role="status" tabindex="-1" hidden><strong id="last-bonus-title"></strong><span id="last-bonus-copy"></span></p>
+          </div>
+        </section>
+
+        <button class="book-entry" id="counter-book" type="button" aria-controls="stamp-book" disabled>
+          <i class="book-seal" aria-hidden="true">鱼</i><span class="book-summary"><strong>摸鱼打卡本</strong><small class="book-caption">工作日抽一签，盖第一枚章</small></span>
+          <span class="book-count">翻开 ›</span>
+        </button>
+
+      </div>
+
+      <section class="print-desk" aria-label="今天的小票">
+        <div id="print-controls">
+          <button id="print-receipt" class="secondary wide" type="button" aria-expanded="false" aria-controls="paper-feed own-details"><span class="button-label"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 8V3h10v5M7 17H4V9h16v8h-3M7 14h10v7H7z"/></svg><span id="print-label" class="print-label">打印今日摸鱼小票</span><i class="printer-light" aria-hidden="true"></i><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button>
+        </div>
+        <div id="printer-slot" class="printer" aria-hidden="true"><span></span><i class="printer-light"></i></div>
+        <div id="paper-feed" class="paper-feed">
+          <article class="receipt" id="receipt" aria-labelledby="receipt-title" hidden>
+              <div class="receipt-top" id="paper-grip"><h2 id="receipt-title" tabindex="-1">今日摸鱼小票</h2><span id="receipt-date"></span></div>
+              <div class="receipt-line" id="receipt-duration-row">
+                <span class="ticket-label">今日摸鱼时长</span><strong id="receipt-duration"></strong>
+              </div>
+              <p id="receipt-live-note" class="fine" hidden>包含本次实时计时，结束后记入小票。</p>
+              <div class="activities" id="receipt-activities" hidden>
+                <div class="receipt-line" id="receipt-toilet" hidden><span>带薪如厕</span><span></span></div>
+                <div class="receipt-line" id="receipt-fish" hidden><span>带薪摸鱼</span><span></span></div>
+                <div class="receipt-line" id="receipt-daydream" hidden><span>带薪发呆</span><span></span></div>
+              </div>
+              <div class="receipt-line receipt-fortune" id="receipt-fortune" hidden><i class="paper-clip" aria-hidden="true"></i><span class="ticket-label">今日签</span><strong id="receipt-fortune-text"></strong></div>
+              <div class="receipt-total" id="receipt-total" hidden>
+                <div>摸鱼合计 · 估算</div>
+                <strong id="earned" class="marker"></strong>
+              </div>
+              <div class="receipt-extras">
+                <div class="receipt-line"><span class="ticket-label" id="title-kind">今日称号</span><strong id="work-title" class="marker"></strong></div>
+              </div>
+              <footer class="receipt-footer">
+                <div class="barcode" aria-hidden="true"></div>
+                <p class="receipt-thanks">谢谢惠顾，明天见</p>
+                <p id="quote" class="fine"></p>
+              </footer>
+          </article>
+        </div>
+      </section>
+
+      <button class="primary wide shared-cta" id="make-own" type="button" hidden disabled><span class="button-label">我也开张摸鱼小票 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span></button>
+      <div id="own-details">
+        <fieldset id="receipt-options" class="receipt-options state-enter" hidden>
+          <legend>小票上展示什么</legend>
+          <p id="receipt-privacy-tip">选中的内容会出现在导出的图片和分享文案里。</p>
+          <div class="receipt-choices">
+            <label class="check"><input type="checkbox" id="receipt-time" aria-describedby="receipt-privacy-tip" checked>摸鱼时长</label>
+            <label id="receipt-income-choice" class="check" hidden><input type="checkbox" id="receipt-income" aria-describedby="receipt-privacy-tip receipt-choice-note">摸鱼金额</label>
+          </div>
+          <p id="receipt-choice-note" class="fine" role="status" hidden></p>
+        </fieldset>
+        <div class="card-actions" id="card-actions" hidden>
+          <button id="save-card" class="secondary" type="button" hidden>保存小票到相册</button>
+          <button id="share-card" class="secondary" type="button" aria-describedby="card-comment-hint" hidden>回原笔记评论</button>
+          <button id="note-card" class="secondary" type="button" hidden>用小票写笔记</button>
+        </div>
+        <p id="receipt-share-wait" class="fine share-hint" hidden>结束计时后，就能保存或分享这张小票。</p>
+        <p id="card-comment-hint" class="fine share-hint" hidden>从笔记进入，才能带图回该笔记的评论区。</p>
+        <p id="card-message" class="fine" role="status" hidden></p>
+
+      </div>
+    </section>
+
+    <section class="stamp-book view-enter" id="stamp-book" aria-labelledby="book-title" hidden>
+      <button type="button" class="book-back" id="book-back">‹ 返回收银台</button>
+      <h2 id="book-title" tabindex="-1">摸鱼打卡本</h2>
+      <p class="book-rule"><span>工作日抽签盖章，中间歇几天也算。</span><span>共 30 枚，每 5 枚拆一张隐藏签。</span></p>
+      <strong id="book-total" class="book-total">已盖 0 / 30 枚</strong>
+      <nav class="book-map" id="book-map" aria-label="全本三十枚，点一组查看"></nav>
+      <div class="book-pages"><button type="button" id="book-prev" aria-label="上一页">‹</button><strong id="book-page" aria-live="polite">第 1–5 枚</strong><button type="button" id="book-next" aria-label="下一页">›</button></div>
+      <ol class="stamps" id="book-stamps" aria-label="本页的五枚章"><li><button class="stamp-touch" type="button" disabled><b aria-hidden="true">鱼</b></button><span>第 1 枚</span><small></small></li><li><button class="stamp-touch" type="button" disabled><b aria-hidden="true">鱼</b></button><span>第 2 枚</span><small></small></li><li><button class="stamp-touch" type="button" disabled><b aria-hidden="true">鱼</b></button><span>第 3 枚</span><small></small></li><li><button class="stamp-touch" type="button" disabled><b aria-hidden="true">鱼</b></button><span>第 4 枚</span><small></small></li><li><button class="stamp-touch" type="button" disabled><b aria-hidden="true">鱼</b></button><span>第 5 枚</span><small></small></li></ol>
+      <p id="stamp-touch-hint" class="fine" hidden>盖好的鱼章可以戳一戳。</p>
+      <div class="book-prize"><small id="book-prize-state" tabindex="-1">隐藏款 · 待解锁</small>
+        <h3 id="book-prize-title">鱼店长的神秘抽屉</h3><p id="book-prize-copy"></p><p id="book-prize-hint" hidden></p><p id="book-next-letter" hidden></p></div>
+      <button type="button" class="primary wide" id="book-action">抽今日签</button>
+      <div class="book-sharing" id="book-sharing" hidden><h3>晒我的打卡进度</h3><p id="book-share-caption"></p>
+        <label id="book-reveal-option" class="check" hidden><input id="include-reward" type="checkbox">晒出我拆到的这张签</label>
+        <div class="share-buttons">
+          <button type="button" id="book-save" class="secondary" hidden>保存打卡图到相册</button>
+          <button type="button" id="book-comment" class="secondary" aria-describedby="book-comment-hint" hidden>回原笔记评论</button>
+          <button type="button" id="book-note" class="secondary" hidden>用打卡图写笔记</button>
+        </div>
+        <p id="book-comment-hint" class="fine share-hint" hidden>从笔记进入，才能带图回该笔记的评论区。</p>
+      </div><p class="fine" id="book-share-message" role="status" hidden></p>
+    </section>
+
+    <p id="storage-message" class="fine" role="status" hidden></p>
+  </main>
+</body>
+</html>
