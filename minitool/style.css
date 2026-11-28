@@ -1069,8 +1069,17 @@ body[data-interaction-motion="on"] #timer-box[data-surprise] > #mascot-bubble { 
 #break-note { color: var(--canvas-text); }
 .timer[data-clock="true"] { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .card-actions, .share-buttons { display: flex; flex-wrap: wrap; }
+.comment-options {
+  margin: 6px 4px 10px;
+  padding: 10px 12px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid #b7ac91;
+  border-radius: 6px;
+}
+.comment-options button { margin-top: 8px; }
 .card-actions button, .share-buttons button { flex: 1 1 140px; margin: 0 4px 8px; }
-#card-message, #storage-message, #card-comment-hint, #receipt-share-wait { color: var(--canvas-text); }
+#card-message, #storage-message, #receipt-share-wait { color: var(--canvas-text); }
 #print-receipt[aria-expanded="true"] .icon:last-child { transform: rotate(-90deg); }
 body[data-interaction-motion="on"] #print-receipt .icon:last-child,
 body[data-interaction-motion="on"] #more-settings summary::before {

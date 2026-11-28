@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="version" content="1.0.41">
+  <meta name="version" content="1.0.42">
   <title>带薪摸鱼收银台</title>
   <link rel="stylesheet" href="./style.css">
   <script defer src="./app.js"></script>
@@ -262,11 +262,14 @@
         </fieldset>
         <div class="card-actions" id="card-actions" hidden>
           <button id="save-card" class="secondary" type="button" hidden>保存小票到相册</button>
-          <button id="share-card" class="secondary" type="button" aria-describedby="card-comment-hint" hidden>回原笔记评论</button>
+          <button id="share-card" class="secondary" type="button" aria-expanded="false" aria-controls="card-comment-options" hidden>去评论区晒小票</button>
           <button id="note-card" class="secondary" type="button" hidden>用小票写笔记</button>
         </div>
         <p id="receipt-share-wait" class="fine share-hint" hidden>结束计时后，就能保存或分享这张小票。</p>
-        <p id="card-comment-hint" class="fine share-hint" hidden>从笔记进入，才能带图回该笔记的评论区。</p>
+        <div id="card-comment-options" class="comment-options state-enter" hidden>
+          <p class="fine">从笔记打开收银台，可带图回原笔记。<span id="card-comment-album-tip" hidden>扫码进来的话，先存图，再到评论区选图。</span></p>
+          <button id="card-comment-open" class="secondary" type="button">带小票回原笔记</button>
+        </div>
         <p id="card-message" class="fine" role="status" hidden></p>
 
       </div>
@@ -289,10 +292,13 @@
         <label id="book-reveal-option" class="check" hidden><input id="include-reward" type="checkbox">晒出我拆到的这张签</label>
         <div class="share-buttons">
           <button type="button" id="book-save" class="secondary" hidden>保存打卡图到相册</button>
-          <button type="button" id="book-comment" class="secondary" aria-describedby="book-comment-hint" hidden>回原笔记评论</button>
+          <button type="button" id="book-comment" class="secondary" aria-expanded="false" aria-controls="book-comment-options" hidden>去评论区晒打卡</button>
           <button type="button" id="book-note" class="secondary" hidden>用打卡图写笔记</button>
         </div>
-        <p id="book-comment-hint" class="fine share-hint" hidden>从笔记进入，才能带图回该笔记的评论区。</p>
+        <div id="book-comment-options" class="comment-options state-enter" hidden>
+          <p class="fine">从笔记打开收银台，可带图回原笔记。<span id="book-comment-album-tip" hidden>扫码进来的话，先存图，再到评论区选图。</span></p>
+          <button id="book-comment-open" class="secondary" type="button">带打卡图回原笔记</button>
+        </div>
       </div><p class="fine" id="book-share-message" role="status" hidden></p>
     </section>
 
