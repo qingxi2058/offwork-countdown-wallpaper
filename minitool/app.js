@@ -845,6 +845,7 @@
     byId('book-prize-title').parentElement.classList.remove('just-opened');
     message('book-share-message', '');
     bookPage = page;
+    setCommentOptions('book', false);
     renderStampBook(dateInfo(new Date()));
   }
 
@@ -954,7 +955,9 @@
       ready && full && !revealed ? '翻开我的隐藏签' : hasDrawn ? '查看今日签' : '抽今日签');
     const actions = sharingCapabilities();
     byId('book-sharing').hidden = !ready || count === 0 || !Object.values(actions).some(Boolean);
-    byId('book-comment-hint').hidden = !actions.comment;
+    if (!actions.comment || byId('book-sharing').hidden) setCommentOptions('book', false);
+    byId('book-comment-album-tip').hidden = !actions.album;
+    byId('book-comment-open').setAttribute('aria-disabled', String(bookSending || nativeShareBusy));
     byId('book-sharing').setAttribute('aria-busy', String(bookSending || nativeShareBusy));
     byId('book-reveal-option').hidden = !revealed;
     byId('include-reward').disabled = bookSending || !revealed;
@@ -1008,6 +1011,7 @@
   function closeBook() {
     if (book.hidden) return;
     book.hidden = true;
+    setCommentOptions('book', false);
     byId('book-prize-title').parentElement.classList.remove('just-opened');
     book.parentNode.classList.remove('book-open');
     if (bookOrigin.hidden) byId('counter-book').focus();
@@ -2039,15 +2043,19 @@
     const timing = Boolean(dayLog && dayLog.active);
     if (ownCard) syncReceiptOptions(Boolean(dayLog && breakSummary(dayLog.records).cents !== null));
     else byId('receipt-options').hidden = true;
-    const blocked = cardBusy || nativeShareBusy || timing || (!receiptTime.checked && !receiptIncome.checked);
+    const blocked = cardBusy || nativeShareBusy;
+    const hasAction = Object.values(actions).some(Boolean);
+    const showActions = hasAction && !timing && (receiptTime.checked || receiptIncome.checked);
     [['save-card', 'album'], ['share-card', 'comment'], ['note-card', 'note']].forEach(([id, action]) => {
-      byId(id).hidden = !actions[action];
+      byId(id).hidden = !actions[action] || !showActions;
       byId(id).setAttribute('aria-disabled', String(blocked));
     });
     byId('receipt-live-note').hidden = !ownCard || !timing;
-    byId('receipt-share-wait').hidden = !timing || !Object.values(actions).some(Boolean);
-    byId('card-comment-hint').hidden = !actions.comment || timing;
-    byId('card-actions').hidden = !Object.values(actions).some(Boolean);
+    byId('receipt-share-wait').hidden = !timing || !hasAction;
+    if (!actions.comment || !showActions) setCommentOptions('card', false);
+    byId('card-comment-album-tip').hidden = !actions.album;
+    byId('card-comment-open').setAttribute('aria-disabled', String(blocked));
+    byId('card-actions').hidden = !showActions;
     byId('card-actions').setAttribute('aria-busy', String(cardBusy));
     updateActionPriority();
   }
@@ -2167,7 +2175,19 @@
     return image;
   }
 
+  function setCommentOptions(surface, open) {
+    const toggle = surface === 'card' ? shareButton : byId('book-comment');
+    byId(surface + '-comment-options').hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+  }
+
+  function toggleCommentOptions(surface, button) {
+    if (button.hidden || button.getAttribute('aria-disabled') === 'true') return;
+    setCommentOptions(surface, byId(surface + '-comment-options').hidden);
+  }
+
   function cancelReceiptExport() {
+    setCommentOptions('card', false);
     cardSession++;
     cardBusy = false;
     message('card-message', '');
@@ -2201,6 +2221,7 @@
     const album = action === 'album';
     const count = confirmedCheckinDays.length;
     if (book.hidden || bookSending || nativeShareBusy || checkinStorage === 'unavailable' || !count || !sharingCapabilities()[action]) return;
+    if (action === 'comment' && byId('book-comment-options').hidden) return;
     const reward = settings.openedPages.includes(bookPage) && byId('include-reward').checked ? letterOnPage(bookPage) : null;
     const visit = bookVisit;
     const stillHere = () => !book.hidden && visit === bookVisit && !document.hidden;
@@ -2254,6 +2275,7 @@
     const note = action === 'note';
     const button = note ? byId('note-card') : share ? shareButton : saveButton;
     if (view !== 'card' || sharedCard || !book.hidden || cardBusy || nativeShareBusy || receiptPhase !== 'open' || button.hidden) return;
+    if (share && byId('card-comment-options').hidden) return;
     const session = cardSession;
     const now = new Date();
     const card = today(now);
@@ -2537,7 +2559,8 @@
     selectBookPage(Math.max(0, Math.min(bookPage + delta, bookRewards.length - 1)));
   }));
   byId('include-reward').addEventListener('change', () => renderStampBook(dateInfo(new Date())));
-  byId('book-comment').addEventListener('click', () => shareBook('comment'));
+  byId('book-comment').addEventListener('click', event => toggleCommentOptions('book', event.currentTarget));
+  byId('book-comment-open').addEventListener('click', () => shareBook('comment'));
   byId('book-save').addEventListener('click', () => shareBook('album'));
   byId('book-note').addEventListener('click', () => shareBook('note'));
   byId('note-card').addEventListener('click', () => useCard('note'));
@@ -2554,7 +2577,8 @@
   byId('make-own').addEventListener('click', () => showOwnCard(true));
   byId('undo-result').addEventListener('click', undoSettlement);
   saveButton.addEventListener('click', () => useCard('album'));
-  shareButton.addEventListener('click', () => useCard('comment'));
+  shareButton.addEventListener('click', event => toggleCommentOptions('card', event.currentTarget));
+  byId('card-comment-open').addEventListener('click', () => useCard('comment'));
   printButton.addEventListener('click', printReceipt);
   [receiptTime, receiptIncome].forEach((input) => input.addEventListener('change', () => {
     syncCountdown();
