@@ -2558,7 +2558,9 @@
     const stamps = Array.from(byId('book-stamps').children);
     const index = bookPage * stampsPerPage + stamps.indexOf(button.parentElement);
     const date = confirmedCheckinDays[index];
-    updateText('stamp-touch-hint', '第 ' + (index + 1) + ' 枚「' + stampNames[index] + '」· ' + date + ' 已盖章');
+    const detail = '第 ' + (index + 1) + ' 枚「' + stampNames[index] + '」· ' + date + ' 已盖章';
+    const showingDetail = byId('stamp-touch-hint').textContent === detail;
+    updateText('stamp-touch-hint', showingDetail ? '盖好的鱼章可以戳一戳。' : detail);
     playSound('stamp');
     button.classList.remove('pressed-stamp');
     void button.offsetWidth;
@@ -2630,8 +2632,9 @@
     const cupButton = byId('fortune-cup-button');
     if (showFeedback) {
       clearTimeout(cupFeedbackTimer);
-      message('fortune-cup-feedback', '今日签已抽好，明天有新签。');
-      cupFeedbackTimer = setTimeout(() => message('fortune-cup-feedback', ''), 2400);
+      const open = byId('fortune-cup-feedback').hidden;
+      message('fortune-cup-feedback', open ? '今日签已抽好，明天有新签。' : '');
+      if (open) cupFeedbackTimer = setTimeout(() => message('fortune-cup-feedback', ''), 2400);
     }
     playSound('fortune');
     if (document.body.dataset.interactionMotion === 'on') {
