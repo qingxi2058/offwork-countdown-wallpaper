@@ -178,6 +178,7 @@
   let fortuneTimer = 0;
   let fortuneDrawDate = '';
   let tomorrowTimer;
+  let cupFeedbackTimer;
   let gyro = null;
   let gyroUnavailableDate = '';
   let stampTimer = 0;
@@ -845,6 +846,7 @@
     byId('book-prize-title').parentElement.classList.remove('just-opened');
     message('book-share-message', '');
     bookPage = page;
+    updateText('stamp-touch-hint', '盖好的鱼章可以戳一戳。');
     setCommentOptions('book', false);
     renderStampBook(dateInfo(new Date()));
   }
@@ -994,6 +996,7 @@
     const count = confirmedCheckinDays.length;
     const pending = pendingReward(count);
     bookPage = pending >= 0 ? pending : Math.min(Math.floor(count / stampsPerPage), bookRewards.length - 1);
+    updateText('stamp-touch-hint', '盖好的鱼章可以戳一戳。');
     byId('include-reward').checked = false;
     bookVisit++;
     bookSending = false;
@@ -1178,6 +1181,8 @@
 
   function cancelFortuneAnimation() {
     resetTomorrow();
+    clearTimeout(cupFeedbackTimer);
+    message('fortune-cup-feedback', '');
     clearTimeout(fortuneTimer);
     fortuneDrawDate = '';
     fortunePanel.classList.remove('revealing', 'with-confetti');
@@ -2550,6 +2555,10 @@
   byId('book-stamps').addEventListener('click', event => {
     const button = event.target.closest('.stamp-touch');
     if (!button || button.disabled || book.hidden) return;
+    const stamps = Array.from(byId('book-stamps').children);
+    const index = bookPage * stampsPerPage + stamps.indexOf(button.parentElement);
+    const date = confirmedCheckinDays[index];
+    updateText('stamp-touch-hint', '第 ' + (index + 1) + ' 枚「' + stampNames[index] + '」· ' + date + ' 已盖章');
     playSound('stamp');
     button.classList.remove('pressed-stamp');
     void button.offsetWidth;
@@ -2617,8 +2626,13 @@
   breakButtons.forEach(button => button.addEventListener('click', () => toggleBreak(button.dataset.break)));
   const resetMascot = bindMascot();
   byId('open-fortune-bonus').addEventListener('click', openBook);
-  function rattleCup() {
+  function rattleCup(showFeedback = false) {
     const cupButton = byId('fortune-cup-button');
+    if (showFeedback) {
+      clearTimeout(cupFeedbackTimer);
+      message('fortune-cup-feedback', '今日签已抽好，明天有新签。');
+      cupFeedbackTimer = setTimeout(() => message('fortune-cup-feedback', ''), 2400);
+    }
     playSound('fortune');
     if (document.body.dataset.interactionMotion === 'on') {
       cupButton.classList.remove('cup-tapped');
@@ -2630,7 +2644,7 @@
   fortunePanel.addEventListener('click', (event) => {
     const cupButton = byId('fortune-cup-button');
     if (cupButton.contains(event.target) && fortunePanel.dataset.phase !== 'idle') {
-      if (fortunePanel.dataset.phase === 'result') rattleCup();
+      if (fortunePanel.dataset.phase === 'result') rattleCup(true);
       return;
     }
     if (byId('fortune-checkin').contains(event.target)) return;

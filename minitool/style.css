@@ -566,6 +566,7 @@ body[data-interaction-motion="on"] #mascot.is-dragging .mascot-art { animation: 
   background: #fff8de;
   font-weight: 800;
 }
+#fortune-cup-feedback { margin-top: 8px; }
 .fortune[data-phase="result"] #fortune-note.just-flipped { background: #ffe69a; }
 body[data-interaction-motion="on"] #fortune-note.just-flipped { animation: tomorrow-flip var(--state-time) var(--ease-out); }
 @keyframes tomorrow-flip {
