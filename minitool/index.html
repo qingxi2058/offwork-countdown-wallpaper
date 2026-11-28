@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="version" content="1.0.40">
+  <meta name="version" content="1.0.41">
   <title>带薪摸鱼收银台</title>
   <link rel="stylesheet" href="./style.css">
   <script defer src="./app.js"></script>
@@ -162,11 +162,11 @@
         <section id="break-panel" class="break-panel" aria-labelledby="break-title">
           <div class="section-head"><h2 id="break-title">摸鱼计时</h2><button id="break-mute" type="button" aria-label="全店互动音效" aria-pressed="true" hidden>音效开</button></div>
           <button id="shift-settings" class="shift-settings" type="button"></button>
-          <p id="break-hours" class="visually-hidden">周一至周五可计时。</p>
+          <p id="break-hours" class="visually-hidden">休息时段也能计时，只记时长。</p>
           <div class="break-buttons">
-            <button type="button" data-break="toilet" aria-describedby="break-hours break-note"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 3h6v9H4zM4 12h16a7 7 0 0 1-7 6h-2m0 0-1 3h8l-2-4M7 6h.01"/></svg><span class="break-label">带薪如厕</span></button>
-            <button type="button" data-break="fish" aria-describedby="break-hours break-note"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12c3-5 9-6 13-2l4-3v10l-4-3c-4 4-10 3-13-2Zm5-1h.01"/></svg><span class="break-label">带薪摸鱼</span></button>
-            <button type="button" data-break="daydream" aria-describedby="break-hours break-note"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 16h10a4 4 0 0 0 .4-8 6 6 0 0 0-11.5 1A3.6 3.6 0 0 0 7 16Zm1 3-2 2m6-2-2 2"/></svg><span class="break-label">带薪发呆</span></button>
+            <button type="button" data-break="toilet" aria-describedby="break-hours break-note"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 3h6v9H4zM4 12h16a7 7 0 0 1-7 6h-2m0 0-1 3h8l-2-4M7 6h.01"/></svg><span class="break-label">如厕</span></button>
+            <button type="button" data-break="fish" aria-describedby="break-hours break-note"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12c3-5 9-6 13-2l4-3v10l-4-3c-4 4-10 3-13-2Zm5-1h.01"/></svg><span class="break-label">摸鱼</span></button>
+            <button type="button" data-break="daydream" aria-describedby="break-hours break-note"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 16h10a4 4 0 0 0 .4-8 6 6 0 0 0-11.5 1A3.6 3.6 0 0 0 7 16Zm1 3-2 2m6-2-2 2"/></svg><span class="break-label">发呆</span></button>
           </div>
           <div id="break-live" class="break-live" hidden>
             <span>计时中 <strong id="break-timer" class="break-timer"></strong></span>
@@ -277,6 +277,7 @@
       <h2 id="book-title" tabindex="-1">摸鱼打卡本</h2>
       <p class="book-rule"><span>工作日抽签盖章，中间歇几天也算。</span><span>共 30 枚，每 5 枚拆一张隐藏签。</span></p>
       <strong id="book-total" class="book-total">已盖 0 / 30 枚</strong>
+      <p id="book-today" class="fine" role="status"></p>
       <nav class="book-map" id="book-map" aria-label="全本三十枚，点一组查看"></nav>
       <div class="book-pages"><button type="button" id="book-prev" aria-label="上一页">‹</button><strong id="book-page" aria-live="polite">第 1–5 枚</strong><button type="button" id="book-next" aria-label="下一页">›</button></div>
       <ol class="stamps" id="book-stamps" aria-label="本页的五枚章"><li><button class="stamp-touch" type="button" disabled><b aria-hidden="true">鱼</b></button><span>第 1 枚</span><small></small></li><li><button class="stamp-touch" type="button" disabled><b aria-hidden="true">鱼</b></button><span>第 2 枚</span><small></small></li><li><button class="stamp-touch" type="button" disabled><b aria-hidden="true">鱼</b></button><span>第 3 枚</span><small></small></li><li><button class="stamp-touch" type="button" disabled><b aria-hidden="true">鱼</b></button><span>第 4 枚</span><small></small></li><li><button class="stamp-touch" type="button" disabled><b aria-hidden="true">鱼</b></button><span>第 5 枚</span><small></small></li></ol>

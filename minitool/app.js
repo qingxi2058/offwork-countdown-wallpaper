@@ -229,7 +229,7 @@
   let pendingWrite = Promise.resolve();
   let writeTimedOut = false;
   let checkinStorage = 'unavailable';
-  let newCheckinDay = '';
+  let confirmedCheckinDays = [];
 
   function message(id, value) {
     const element = byId(id);
@@ -412,6 +412,7 @@
         .every(key => saved[key] !== false);
       settings.checkinDays = Array.isArray(saved.checkinDays)
         ? Array.from(new Set(saved.checkinDays.filter(validCheckinDay))).slice(0, checkinGoal) : [];
+      confirmedCheckinDays = settings.checkinDays.slice();
       const earned = Math.floor(settings.checkinDays.length / stampsPerPage);
       const opened = Array.isArray(saved.openedPages) ? saved.openedPages : saved.bonusOpened === true ? [0] : [];
       settings.openedPages = [...new Set(opened.filter(i => Number.isInteger(i) && i >= 0 && i < earned))];
@@ -443,6 +444,7 @@
   }
 
   function rememberSettings() {
+    const checkinDays = settings.checkinDays.slice();
     const data = JSON.stringify(Object.assign({}, settings, { dayLog }));
     pendingWrite = pendingWrite.then(async () => {
       if (!await storageReady || writeTimedOut) return;
@@ -450,12 +452,14 @@
         const result = await call('setStorage', { key: storageKey, data, encrypt: true }, 1600);
         if (!result || result.errMsg !== 'setStorage:ok') throw new Error('setStorage');
         checkinStorage = 'ready';
+        confirmedCheckinDays = checkinDays;
         message('storage-message', '');
       } catch (error) {
         writeTimedOut = !!(error && error.timedOut);
         checkinStorage = 'pending-save';
-        message('storage-message', '设置已生效，暂时无法确认下次打开时能否恢复。');
+        message('storage-message', '暂未确认保存，当前页面仍保留你的操作。');
       }
+      if (view === 'card' && !sharedCard && dayLog) renderCheckin(dateInfo(new Date()));
     });
   }
 
@@ -578,17 +582,24 @@
 
   function restoreDay(saved, date, now) {
     const log = emptyDay(date);
-    if (!saved || saved.date !== date) return log;
-    log.buddy = buddyNames.includes(saved.buddy) ? saved.buddy : null;
-    log.fortune = saved.fortune === true;
-    if (log.fortune && validFortune(saved.fortunePick)) log.fortunePick = saved.fortunePick;
-    log.records = cleanBreaks(saved.records, true);
+    if (!saved) return log;
+    const sameDay = saved.date === date;
+    if (sameDay) {
+      log.buddy = buddyNames.includes(saved.buddy) ? saved.buddy : null;
+      log.fortune = saved.fortune === true;
+      if (log.fortune && validFortune(saved.fortunePick)) log.fortunePick = saved.fortunePick;
+      log.records = cleanBreaks(saved.records, true);
+    }
     const active = saved.active;
-    if (active && breakKinds.includes(active.kind) && Number.isInteger(active.start) &&
-        Number.isInteger(active.endAt) && active.start <= now && active.endAt > active.start &&
-        active.endAt - active.start <= maxRecordSeconds * 1000 &&
-        (active.rate === null || (Number.isFinite(active.rate) && active.rate >= 0 && active.rate <= 20))) {
-      log.active = active;
+    if (!active || !breakKinds.includes(active.kind) || !Number.isInteger(active.start) ||
+        !Number.isInteger(active.endAt) || active.start > now || active.endAt <= active.start ||
+        active.endAt - active.start > maxRecordSeconds * 1000 ||
+        (active.rate !== null && (!Number.isFinite(active.rate) || active.rate < 0 || active.rate > 20))) return log;
+    const timeOnly = active.timeOnly === true;
+    const todayStart = new Date(now).setHours(0, 0, 0, 0);
+    // A time-only session follows the user across midnight into the receipt on the day it ends.
+    if (sameDay || (timeOnly && active.endAt > todayStart)) {
+      log.active = Object.assign({}, active, { rate: timeOnly ? null : active.rate, timeOnly });
     }
     return log;
   }
@@ -650,7 +661,7 @@
     cancelReceiptExport();
     if (previous) dayLog.records[active.kind] = previous;
     else delete dayLog.records[active.kind];
-    dayLog.active = Object.assign({}, active, { endAt: today(new Date(now)).endAt });
+    dayLog.active = Object.assign({}, active, { endAt: active.timeOnly ? active.endAt : today(new Date(now)).endAt });
     lastSettlement = null;
     rememberSettings();
     syncCountdown();
@@ -659,7 +670,7 @@
 
   function canUndoSettlement(now) {
     return !!lastSettlement && lastSettlement.manual && !dayLog.active &&
-      now < lastSettlement.active.endAt && today(new Date(now)).canBreak;
+      now < lastSettlement.active.endAt && (lastSettlement.active.timeOnly || today(new Date(now)).canBreak);
   }
 
   function syncDay(card, now) {
@@ -672,7 +683,7 @@
         receiptIncome.checked = false;
       }
       lastSettlement = null;
-      dayLog = emptyDay(card.date.cardDate);
+      dayLog = restoreDay(dayLog, card.date.cardDate, now);
     }
     if (!dayLog.buddy) {
       dayLog.buddy = buddyNames[Math.floor(Math.random() * buddyNames.length)];
@@ -690,10 +701,14 @@
       settleBreak(now.getTime(), true);
       if (kind === 'toilet') playSound('toiletEnd');
       pulse();
-    } else if (!dayLog.active && card.canBreak) {
+    } else if (!dayLog.active) {
       cancelReceiptExport();
       lastSettlement = null;
-      dayLog.active = { kind, start: now.getTime(), endAt: card.endAt, rate: card.rate };
+      const timeOnly = !card.canBreak;
+      dayLog.active = {
+        kind, start: now.getTime(), endAt: timeOnly ? now.getTime() + maxRecordSeconds * 1000 : card.endAt,
+        rate: timeOnly ? null : card.rate, timeOnly
+      };
       rememberSettings();
       playSound(kind);
       pulse();
@@ -703,16 +718,12 @@
 
   function renderBreaks(card, now) {
     const active = dayLog.active;
-    const canTime = !!active || card.canBreak;
-    const panel = byId('break-panel');
-    panel.dataset.timing = String(!!active);
-    panel.dataset.available = String(canTime);
+    byId('break-panel').dataset.timing = String(!!active);
     byId('break-mute').hidden = typeof AudioContextType !== 'function';
     byId('break-mute').setAttribute('aria-pressed', String(settings.sound));
     updateText('break-mute', settings.sound ? '音效已开' : '音效已关');
     updateText('shift-settings', '工作日 ' + settings.onTime + '–' + settings.offTime + ' · 修改');
     byId('shift-settings').setAttribute('aria-label', '修改工作时间，当前为 ' + settings.onTime + ' 至 ' + settings.offTime);
-    panel.querySelector('.break-buttons').hidden = !canTime;
     breakButtons.forEach((button) => {
       const selected = !!active && active.kind === button.dataset.break;
       button.disabled = !!active && !selected;
@@ -722,9 +733,8 @@
       if (text.textContent !== label) text.textContent = label;
     });
     byId('break-live').hidden = !active;
-    const closed = card.date.weekend ? '周末休息，工作日再来计时。' :
-      card.off ? '今天已打烊，明天再来。' : '还没到上班时间。';
-    updateText('break-note', canTime ? (active ? '再点同一项，结束并记进小票。' : '点一项开始计时。') : closed);
+    updateText('break-note', active ? (active.timeOnly ? '本次只记时长。再点同一项结束。' : '再点同一项，结束并记进小票。') :
+      card.canBreak ? '点一项开始计时。' : '点一项开始计时。休息时段只记时长。');
 
     const settlement = lastSettlement;
     byId('break-result').hidden = !settlement;
@@ -798,7 +808,7 @@
   }
 
   function addCheckin(date) {
-    if (checkinStorage !== 'ready' || date.weekend || settings.checkinDays.length >= checkinGoal ||
+    if (checkinStorage === 'unavailable' || date.weekend || settings.checkinDays.length >= checkinGoal ||
         settings.checkinDays.includes(date.cardDate)) return false;
     settings.checkinDays.push(date.cardDate);
     return true;
@@ -843,16 +853,45 @@
     return when + '再来盖第 ' + (count + 1) + ' 枚。';
   }
 
+  function stampToday(date) {
+    const count = confirmedCheckinDays.length;
+    if (count === checkinGoal) return { title: '全册已集齐', detail: '三十枚鱼章都收齐啦。' };
+    if (date.weekend) return { title: '周末只抽签', detail: '周一抽签时自动盖章。' };
+    if (confirmedCheckinDays.includes(date.cardDate)) {
+      return { title: '今日已盖章', detail: nextStampHint(date, count) };
+    }
+    if (checkinStorage === 'unavailable') {
+      return { title: '暂时不能保存打卡', detail: '今天仍可以抽签。请在小红书里重新打开再试。' };
+    }
+    if (settings.checkinDays.includes(date.cardDate)) {
+      if (checkinStorage !== 'pending-save') {
+        return { title: '正在保存鱼章', detail: '今日签已抽好。' };
+      }
+      return {
+        title: '鱼章还没确认保存',
+        detail: writeTimedOut ? '重新打开小工具，看看这枚章是否已保存。' : '今日签已抽好，可以重试保存鱼章。'
+      };
+    }
+    return { title: '今天还没盖章', detail: '抽今日签时自动盖章。' };
+  }
+
+  function canRetryStamp(date) {
+    return checkinStorage === 'pending-save' && !writeTimedOut &&
+      settings.checkinDays.includes(date.cardDate) && !confirmedCheckinDays.includes(date.cardDate);
+  }
+
   function renderStampBook(date) {
-    const count = settings.checkinDays.length;
-    const ready = checkinStorage === 'ready';
+    const count = confirmedCheckinDays.length;
+    const ready = checkinStorage !== 'unavailable';
+    const stampTodayCopy = stampToday(date);
     const pending = pendingReward(count);
     const goal = (bookPage + 1) * stampsPerPage;
     const full = count >= goal;
     const revealed = ready && settings.openedPages.includes(bookPage);
     const hasDrawn = dayLog && dayLog.date === date.cardDate && dayLog.fortune;
     const caption = pending !== -1 ? '有隐藏签可以拆啦' : count === checkinGoal ? '整册集齐，翻翻你的收藏' :
-      count ? '还差 ' + (stampsPerPage - count % stampsPerPage) + ' 枚，拆下一张签' : '工作日抽一签，盖第一枚章';
+      date.weekend ? '周末只抽签，周一再盖章' :
+      count ? '还差 ' + (stampsPerPage - count % stampsPerPage) + ' 枚，拆下一张签' : '工作日抽签，自动盖第一枚章';
     bookEntries.forEach(button => {
       const label = button.querySelector('.book-caption');
       if (label.textContent !== caption) label.textContent = caption;
@@ -862,6 +901,7 @@
     });
     if (book.hidden) return;
     updateText('book-total', ready ? '已盖 ' + count + ' / ' + checkinGoal + ' 枚' : '打卡进度暂未确认');
+    updateText('book-today', stampTodayCopy.title + '。' + stampTodayCopy.detail);
     groups.forEach((button, page) => {
       const first = page * stampsPerPage;
       const collected = ready ? Math.max(0, Math.min(stampsPerPage, count - first)) : 0;
@@ -884,10 +924,10 @@
       const label = stamp.querySelector('span');
       if (label.textContent !== number) label.textContent = number;
       const dateLabel = stamp.querySelector('small');
-      const day = stamped ? settings.checkinDays[index].slice(5).replace('.', '/') : '';
+      const day = stamped ? confirmedCheckinDays[index].slice(5).replace('.', '/') : '';
       if (dateLabel.textContent !== day) dateLabel.textContent = day;
       button.disabled = !stamped;
-      button.setAttribute('aria-label', stamped ? number + '，' + name + '，' + settings.checkinDays[index] : number + '待盖章');
+      button.setAttribute('aria-label', stamped ? number + '，' + name + '，' + confirmedCheckinDays[index] : number + '待盖章');
     });
     byId('stamp-touch-hint').hidden = !ready || count <= bookPage * stampsPerPage;
     updateText('book-prize-state', revealed ? '店长私藏 · 上上签' : ready && full ? '隐藏款 · 待拆封' : '隐藏款 · 待解锁');
@@ -910,7 +950,8 @@
         remaining <= 0 ? '下一张也已解锁，向后翻一页吧。' :
         letterOnPage(bookPage + 1)[2] + '（还差 ' + remaining + ' 枚）');
     }
-    updateText('book-action', ready && full && !revealed ? '翻开我的隐藏签' : hasDrawn ? '看看我今天的签' : '抽今日签');
+    updateText('book-action', canRetryStamp(date) ? '重试保存鱼章' :
+      ready && full && !revealed ? '翻开我的隐藏签' : hasDrawn ? '查看今日签' : '抽今日签');
     const actions = sharingCapabilities();
     byId('book-sharing').hidden = !ready || count === 0 || !Object.values(actions).some(Boolean);
     byId('book-comment-hint').hidden = !actions.comment;
@@ -947,7 +988,7 @@
   function openBook(event) {
     cancelReceiptExport();
     playSound('book');
-    const count = settings.checkinDays.length;
+    const count = confirmedCheckinDays.length;
     const pending = pendingReward(count);
     bookPage = pending >= 0 ? pending : Math.min(Math.floor(count / stampsPerPage), bookRewards.length - 1);
     byId('include-reward').checked = false;
@@ -976,7 +1017,14 @@
   }
 
   function actFromBook() {
-    if (checkinStorage === 'ready' && settings.checkinDays.length >= (bookPage + 1) * stampsPerPage && !settings.openedPages.includes(bookPage)) {
+    const date = dateInfo(new Date());
+    if (canRetryStamp(date)) {
+      checkinStorage = 'ready';
+      renderCheckin(date);
+      rememberSettings();
+      return;
+    }
+    if (checkinStorage !== 'unavailable' && confirmedCheckinDays.length >= (bookPage + 1) * stampsPerPage && !settings.openedPages.includes(bookPage)) {
       if (!settings.rewardOrder.length) settings.rewardOrder = shuffleLetters([]);
       settings.openedPages.push(bookPage);
       rememberSettings();
@@ -1001,25 +1049,16 @@
 
   function renderCheckin(date) {
     renderStampBook(date);
-    const visible = checkinStorage !== 'unavailable';
-    const saved = checkinStorage === 'ready';
-    const days = settings.checkinDays.length;
-    const unlocked = saved && days === checkinGoal;
-    const prefix = unlocked ? '打卡完成' : newCheckinDay === date.cardDate ? '今日打卡 +1' :
-      settings.checkinDays.includes(date.cardDate) ? '今日已打卡' :
-      date.weekend ? '周末休息' : '工作日抽签打卡';
-    byId('fortune-checkin').hidden = !visible;
-    updateText('checkin-progress', saved ? prefix + ' · ' + days + '/' + checkinGoal : '打卡进度暂未确认保存。');
-    const note = byId('checkin-note');
+    const ready = checkinStorage !== 'unavailable';
+    const days = confirmedCheckinDays.length;
+    const stamp = stampToday(date);
+    byId('fortune-checkin').hidden = false;
+    updateText('checkin-progress', stamp.title + (ready ? ' · ' + days + '/' + checkinGoal : ''));
+    updateText('checkin-note', stamp.detail);
     const pending = pendingReward(days);
-    note.hidden = !saved;
-    updateText('checkin-note', pending >= 0 ? '第 ' + ((pending + 1) * stampsPerPage) + ' 枚到了，你的隐藏签可以拆啦。' :
-      unlocked ? '三十枚鱼章集齐了，可以晒出整册。' :
-      (days && (date.weekend || settings.checkinDays.includes(date.cardDate)) ? nextStampHint(date, days) : '工作日抽一签，盖一枚章。') +
-        '还差 ' + (stampsPerPage - days % stampsPerPage) + ' 枚翻隐藏签。');
-    byId('open-fortune-bonus').hidden = !saved || pending < 0;
+    byId('open-fortune-bonus').hidden = !ready || pending < 0;
     const latest = settings.openedPages[settings.openedPages.length - 1];
-    byId('fortune-bonus').hidden = !saved || latest === undefined;
+    byId('fortune-bonus').hidden = !ready || latest === undefined;
     if (latest !== undefined) {
       updateText('last-bonus-title', '上上签 · ' + letterOnPage(latest)[0]);
       updateText('last-bonus-copy', letterOnPage(latest)[1]);
@@ -1152,7 +1191,7 @@
     dayLog.fortune = true;
     dayLog.fortunePick = pickFortune();
     fortuneDrawDate = card.date.cardDate;
-    if (addCheckin(card.date)) newCheckinDay = card.date.cardDate;
+    addCheckin(card.date);
     rememberSettings();
     const animateReveal = document.body.dataset.interactionMotion === 'on';
     const reveal = () => {
@@ -1702,8 +1741,8 @@
     const shiftChanged = settings.onTime !== startTime || settings.offTime !== time;
     settings.onTime = startTime;
     settings.offTime = time;
-    if (shiftChanged && lastSettlement) lastSettlement.manual = false;
-    if (shiftChanged && dayLog && dayLog.active) {
+    if (shiftChanged && lastSettlement && !lastSettlement.active.timeOnly) lastSettlement.manual = false;
+    if (shiftChanged && dayLog && dayLog.active && !dayLog.active.timeOnly) {
       const now = new Date();
       const card = today(now);
       const active = dayLog.active;
@@ -2160,8 +2199,8 @@
   async function shareBook(action) {
     const note = action === 'note';
     const album = action === 'album';
-    const count = settings.checkinDays.length;
-    if (book.hidden || bookSending || nativeShareBusy || checkinStorage !== 'ready' || !count || !sharingCapabilities()[action]) return;
+    const count = confirmedCheckinDays.length;
+    if (book.hidden || bookSending || nativeShareBusy || checkinStorage === 'unavailable' || !count || !sharingCapabilities()[action]) return;
     const reward = settings.openedPages.includes(bookPage) && byId('include-reward').checked ? letterOnPage(bookPage) : null;
     const visit = bookVisit;
     const stillHere = () => !book.hidden && visit === bookVisit && !document.hidden;

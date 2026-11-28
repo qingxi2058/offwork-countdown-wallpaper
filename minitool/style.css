@@ -1066,7 +1066,6 @@ body[data-interaction-motion="on"] #timer-box[data-surprise] > #mascot-bubble { 
 .break-result button { flex: none; color: var(--ink); text-decoration: underline; }
 .break-live { margin-bottom: 6px; color: var(--ink); }
 .break-live strong { font: 700 14px/1.4 var(--mono); }
-.break-panel[data-available="false"] #break-note { margin-top: 0; }
 #break-note { color: var(--canvas-text); }
 .timer[data-clock="true"] { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .card-actions, .share-buttons { display: flex; flex-wrap: wrap; }
